@@ -30,6 +30,7 @@ jobs:
           gradle --no-daemon build --stacktrace > build.log 2>&1
           result=$?
           tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/error: cannot find symbol/,+4p' build.log | while IFS= read -r line; do echo "::error::$line"; done
           sed -n '/^\* What went wrong:/,+5p' build.log | while IFS= read -r line; do echo "::error::$line"; done
           grep -E '^e:| error:|Could not resolve|Could not find' build.log | head -n 8 | while IFS= read -r line; do echo "::error::$line"; done
           cat build.log

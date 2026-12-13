@@ -13,10 +13,9 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.block.Blocks;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
-import net.minecraft.village.VillagerEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import java.util.*;
 
 import static net.minecraft.server.command.CommandManager.argument;
