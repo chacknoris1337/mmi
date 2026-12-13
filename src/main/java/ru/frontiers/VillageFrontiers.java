@@ -27,7 +27,6 @@ public class VillageFrontiers implements ModInitializer {
     private static final Map<String, Claim> CLAIMS = new LinkedHashMap<>();
     private static long tick;
     private static TerritoryState state;
-    private static final PersistentState.Type<TerritoryState> STATE_TYPE = new PersistentState.Type<>(TerritoryState::new, TerritoryState::read, null);
 
     @Override public void onInitialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(literal("territory")
@@ -36,7 +35,7 @@ public class VillageFrontiers implements ModInitializer {
             .then(literal("map").executes(ctx -> map(ctx.getSource().getPlayerOrThrow())))
             .then(literal("list").executes(ctx -> list(ctx.getSource().getPlayerOrThrow())))));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            state = server.getOverworld().getPersistentStateManager().getOrCreate(STATE_TYPE, "village_frontiers");
+            state = server.getOverworld().getPersistentStateManager().getOrCreate(TerritoryState::read, TerritoryState::new, "village_frontiers");
             CLAIMS.clear(); CLAIMS.putAll(state.claims);
         });
         ServerTickEvents.END_SERVER_TICK.register(this::onTick);
