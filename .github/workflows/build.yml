@@ -25,10 +25,23 @@ jobs:
         with:
           gradle-version: '8.6'
       - name: Build mod JAR
-        run: gradle --no-daemon build
+        run: |
+          set +e
+          gradle --no-daemon build --stacktrace > build.log 2>&1
+          result=$?
+          tail -n 80 build.log >> "$GITHUB_STEP_SUMMARY"
+          cat build.log
+          exit $result
       - name: Upload JAR
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: village-frontiers-mod
           path: build/libs/village-frontiers-*.jar
           if-no-files-found: error
+      - name: Upload build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: village-frontiers-build-log
+          path: build.log
