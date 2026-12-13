@@ -4,6 +4,9 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.util.ActionResult;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -39,6 +42,18 @@ public class VillageFrontiers implements ModInitializer {
             CLAIMS.clear(); CLAIMS.putAll(state.claims);
         });
         ServerTickEvents.END_SERVER_TICK.register(this::onTick);
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, blockState, blockEntity) -> {
+            Claim protectedClaim = findPlayerClaim(pos);
+            if (protectedClaim == null || protectedClaim.id.equals("player:" + player.getUuidAsString())) return true;
+            if (player instanceof ServerPlayerEntity serverPlayer) serverPlayer.sendMessage(Text.literal("Эта территория принадлежит игроку " + protectedClaim.name + "."), true);
+            return false;
+        });
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            Claim protectedClaim = findPlayerClaim(hit.getBlockPos());
+            if (protectedClaim == null || protectedClaim.id.equals("player:" + player.getUuidAsString())) return ActionResult.PASS;
+            if (!world.isClient() && player instanceof ServerPlayerEntity serverPlayer) serverPlayer.sendMessage(Text.literal("Эта территория принадлежит игроку " + protectedClaim.name + "."), true);
+            return ActionResult.FAIL;
+        });
     }
 
     private static String key(ServerPlayerEntity p) { return "player:" + p.getUuidAsString(); }
@@ -56,6 +71,11 @@ public class VillageFrontiers implements ModInitializer {
         if (target == c.radius) { p.sendMessage(Text.literal("Достигнут максимальный размер."), false); return 0; }
         if (overlaps(c.x, c.z, target, c.id)) { p.sendMessage(Text.literal("Расширение пересекает чужую территорию."), false); return 0; }
         c.radius = target; persist(); p.sendMessage(Text.literal("Территория расширена: " + (target * 2 + 1) + "×" + (target * 2 + 1) + " чанков."), false); return 1;
+    }
+    private static Claim findPlayerClaim(BlockPos pos) {
+        int x=pos.getX() >> 4, z=pos.getZ() >> 4;
+        for (Claim claim : CLAIMS.values()) if (!claim.village && Math.abs(x-claim.x)<=claim.radius && Math.abs(z-claim.z)<=claim.radius) return claim;
+        return null;
     }
     private static boolean overlaps(int x, int z, int r, String except) {
         for (Claim a : CLAIMS.values()) if (!a.id.equals(except) && Math.abs(a.x-x) <= a.radius+r && Math.abs(a.z-z) <= a.radius+r) return true;
